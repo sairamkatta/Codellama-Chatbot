@@ -1,12 +1,3 @@
----
-title: SaiCodes Code Assistant
-emoji: "\U0001F40D"
-colorFrom: blue
-colorTo: purple
-sdk: docker
-app_port: 8501
----
-
 # Assignment 39: SaiCodes GenAI App Deployment
 
 This project deploys a Streamlit coding assistant to Streamlit Community Cloud
@@ -73,14 +64,13 @@ that file out of Git).
 
 ## Deploy on Hugging Face Spaces
 
-The project root includes a Dockerfile for a Space using the repository root.
-There is also a self-contained upload bundle in `huggingface-space/`.
+The Hugging Face Space uses the Gradio app in `huggingface-space/`. This matches
+the Space's ZeroGPU hardware; ZeroGPU does not support the Docker/Streamlit SDK.
 
 1. Create a new [Hugging Face Space](https://huggingface.co/new-space) and
-   select **Docker** as its SDK.
-2. Either connect/upload the project root, or upload the *contents* of
-   `huggingface-space/` to the Space repository root. The selected repository
-   root must contain `README.md`, `Dockerfile`, `app.py`, and `requirements.txt`.
+   select **Gradio** as its SDK, or update the existing Space to use Gradio.
+2. Upload or push the *contents* of `huggingface-space/` to the Space repository
+   root. It contains the Gradio metadata, `app.py`, and `requirements.txt`.
 3. In **Settings**, add `OLLAMA_BASE_URL=https://ollama.com` and the selected
    `OLLAMA_MODEL` as Space variables. Add `OLLAMA_API_KEY` as a Space secret.
 4. Wait for the Space to build, open its app URL, and submit a short test prompt.
@@ -114,6 +104,6 @@ available in the cloud. The app needs a separate reachable inference endpoint.
 
 - `app.py` — Streamlit interface and Ollama-compatible API client
 - `requirements.txt` — Python dependencies
-- `Dockerfile` — Hugging Face Docker Space runtime
-- `huggingface-space/` — self-contained Docker Space upload bundle
+- `Dockerfile` — optional Docker runtime for the Streamlit app
+- `huggingface-space/` — self-contained Gradio Space upload bundle
 - `CodeLlama_Assignment.ipynb` — assignment notebook
