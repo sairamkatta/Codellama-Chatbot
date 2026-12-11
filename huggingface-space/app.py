@@ -1,6 +1,7 @@
 import json
 import os
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 import gradio as gr
@@ -11,7 +12,7 @@ MODEL_NAME = os.getenv("OLLAMA_MODEL", "SaiCodes")
 OLLAMA_BASE_URL = os.getenv(
     "OLLAMA_BASE_URL", "http://localhost:11434"
 ).rstrip("/")
-OLLAMA_API_KEY = os.getenv("OLLAMA_API_KEY", "")
+LOCAL_OLLAMA_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 TASK_INSTRUCTIONS = {
     "Generate Code": (
@@ -46,18 +47,21 @@ def build_prompt(task: str, user_input: str) -> str:
 
 
 def generate_response(prompt: str) -> str:
-    """Send a non-streaming generation request to an Ollama server."""
+    """Send a request only to an Ollama server running on this machine."""
+    host = urlparse(OLLAMA_BASE_URL).hostname
+    if host not in LOCAL_OLLAMA_HOSTS:
+        raise RuntimeError(
+            "Local-only mode is enabled. Remote Ollama endpoints are blocked; "
+            "set OLLAMA_BASE_URL to a localhost address to use local Ollama."
+        )
+
     payload = json.dumps(
         {"model": MODEL_NAME, "prompt": prompt, "stream": False}
     ).encode("utf-8")
-    headers = {"Content-Type": "application/json"}
-    if OLLAMA_API_KEY:
-        headers["Authorization"] = f"Bearer {OLLAMA_API_KEY}"
-
     request = Request(
         f"{OLLAMA_BASE_URL}/api/generate",
         data=payload,
-        headers=headers,
+        headers={"Content-Type": "application/json"},
         method="POST",
     )
 
@@ -71,8 +75,10 @@ def generate_response(prompt: str) -> str:
         ) from error
     except (URLError, TimeoutError) as error:
         raise RuntimeError(
-            f"Could not reach Ollama at {OLLAMA_BASE_URL}. "
-            "Check the server URL and make sure it is reachable."
+            f"Could not reach local Ollama at {OLLAMA_BASE_URL}. In Hugging "
+            "Face Spaces, localhost refers to the hosted container, not your "
+            "computer. This app does not send prompts to remote model "
+            "endpoints. Run the app locally with Ollama to get answers."
         ) from error
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
         raise RuntimeError("Ollama returned an invalid response.") from error
@@ -101,7 +107,8 @@ def answer(task: str, user_input: str) -> str:
 with gr.Blocks(title="SaiCodes Code Assistant") as demo:
     gr.Markdown(
         "# SaiCodes Code Assistant\n"
-        "Generate, explain, debug, and optimize Python code with Ollama."
+        "Prompts are sent only to Ollama running locally; remote model "
+        "endpoints are blocked."
     )
     task = gr.Dropdown(
         choices=list(TASK_INSTRUCTIONS),

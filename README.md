@@ -1,22 +1,17 @@
 # Assignment 39: SaiCodes GenAI App Deployment
 
-This project deploys a Streamlit coding assistant to Streamlit Community Cloud
-and Hugging Face Spaces. It supports generating, explaining, debugging, and
-optimizing code with an Ollama-compatible model endpoint.
+This project includes a local Streamlit coding assistant and UI-only deployments
+for Streamlit Community Cloud and Hugging Face Spaces. The local app supports
+generating, explaining, debugging, and optimizing code with Ollama.
 
-## Important: cloud model connection
+## Local-only inference and privacy
 
-The app's default endpoint, `http://localhost:11434`, is for local development.
-In a cloud deployment, `localhost` refers to the app container, not your
-computer. For Ollama Cloud, set `OLLAMA_BASE_URL` to `https://ollama.com`,
-choose an available model from the [Ollama Cloud model list](https://ollama.com/search?c=cloud),
-and set `OLLAMA_API_KEY`. The local default `SaiCodes` will only work if that
-exact model exists in your Ollama Cloud account. For another Ollama-compatible
-server, use its publicly reachable HTTPS base URL and a model available there.
-
-The app sends requests to `<OLLAMA_BASE_URL>/api/generate`. It does not host
-Ollama or download a model in the Streamlit container. `HF_TOKEN` is not used by
-this app; do not add it unless you later integrate a Hugging Face API.
+The app sends prompts only to Ollama on the same machine. Non-local Ollama
+endpoints are blocked in both interfaces. In Streamlit Cloud and Hugging Face
+Spaces, `localhost` refers to the hosted container, not your computer, so the
+hosted apps provide the interface but cannot use your locally downloaded
+SaiCodes model. Run the Streamlit app locally to get model responses. No remote
+model endpoint or API key is used.
 
 ## Run locally
 
@@ -49,18 +44,8 @@ that file out of Git).
    `requirements.txt`, and this `README.md`.
 2. In [Streamlit Community Cloud](https://share.streamlit.io/), choose **Create
    app**, select the GitHub repository, branch, and `app.py`, then deploy.
-3. In the app's **Advanced settings** or **Settings → Secrets**, add the
-   following TOML, replacing the example values:
-
-   ```toml
-   OLLAMA_BASE_URL = "https://ollama.com"
-   OLLAMA_MODEL = "your-available-cloud-model"
-   OLLAMA_API_KEY = "set-your-key-here"
-   ```
-
-   Omit `OLLAMA_API_KEY` if the endpoint does not require authentication.
-4. Open the deployed app URL and test a short prompt. A successful page load
-   alone does not confirm that the model endpoint is reachable.
+3. Open the deployed app URL. The hosted interface explains that local Ollama
+   is unavailable there; prompts are not sent to a remote model.
 
 ## Deploy on Hugging Face Spaces
 
@@ -71,34 +56,30 @@ the Space's ZeroGPU hardware; ZeroGPU does not support the Docker/Streamlit SDK.
    select **Gradio** as its SDK, or update the existing Space to use Gradio.
 2. Upload or push the *contents* of `huggingface-space/` to the Space repository
    root. It contains the Gradio metadata, `app.py`, and `requirements.txt`.
-3. In **Settings**, add `OLLAMA_BASE_URL=https://ollama.com` and the selected
-   `OLLAMA_MODEL` as Space variables. Add `OLLAMA_API_KEY` as a Space secret.
-4. Wait for the Space to build, open its app URL, and submit a short test prompt.
-
-Check Hugging Face's current Space hardware, availability, and pricing when
-creating the Space. The app needs outbound network access to the configured
-Ollama endpoint.
+3. Wait for the Space to build and open its app URL. The interface explains
+   that local Ollama is unavailable in the hosted container; prompts are not
+   sent to a remote model.
 
 ## Configuration
 
 | Name | Required for cloud | Description |
 | --- | --- | --- |
-| `OLLAMA_BASE_URL` | Yes | Reachable base URL for the Ollama-compatible API; use `https://ollama.com` for Ollama Cloud |
-| `OLLAMA_MODEL` | Yes | Model identifier available to your Ollama Cloud account or server |
-| `OLLAMA_API_KEY` | Yes for Ollama Cloud | Bearer token for the API; keep it in host Secrets |
+| `OLLAMA_BASE_URL` | No | Local Ollama URL; only loopback hosts are allowed |
+| `OLLAMA_MODEL` | No | Local model identifier; defaults to `SaiCodes` |
 
 Never commit `.env`, API keys, or `.streamlit/secrets.toml`. Configure credentials
-in each hosting platform's secret settings instead.
+in each hosting platform's secret settings only if adding a remote inference
+integration in the future.
 
 ## Platform comparison
 
 | Platform | Advantages | Trade-offs | Good fit |
 | --- | --- | --- | --- |
-| Streamlit Community Cloud | Direct GitHub deployment; straightforward for Streamlit apps | Requires GitHub access; app resources and availability depend on the platform; external model endpoint is still needed | Fast demos and small Streamlit projects |
-| Hugging Face Spaces | Built for ML demos; Docker SDK supports custom runtime setup; Space URLs are easy to share | Docker build/runtime and hardware configuration add steps; quotas and pricing depend on current account/hardware options | ML demos and projects already using the Hugging Face ecosystem |
+| Streamlit Community Cloud | Direct GitHub deployment; straightforward for Streamlit apps | Hosted interface cannot use Ollama installed on your computer | Demos where a UI-only cloud deployment is sufficient |
+| Hugging Face Spaces | Built for ML demos; Gradio Spaces support the current ZeroGPU configuration | Hosted interface cannot use Ollama installed on your computer | Demos where a UI-only cloud deployment is sufficient |
 
 Both platforms host the interface; neither makes the app's local Ollama server
-available in the cloud. The app needs a separate reachable inference endpoint.
+available in the cloud. This project intentionally blocks remote inference.
 
 ## Project files
 

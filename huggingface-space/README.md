@@ -12,23 +12,18 @@ pinned: false
 
 # SaiCodes Code Assistant
 
-This Gradio Space runs the code assistant against an Ollama-compatible API
-server. It cannot access Ollama running on your personal computer.
+This Gradio Space hosts the assistant interface. It cannot access Ollama running
+on your personal computer.
 
-## Configure the model endpoint
+## Local-only behavior
 
-In the Space **Settings**, add:
-
-- `OLLAMA_BASE_URL` as a variable containing a reachable Ollama-compatible
-  server URL.
-- `OLLAMA_MODEL` as a variable containing the model name available on that server.
-- `OLLAMA_API_KEY` as a secret if the server requires a bearer token.
-
-Use the exact model identifier available on the configured server. The default is
-`SaiCodes`; your locally downloaded model is not automatically copied to the Space.
+The app allows requests only to a loopback Ollama server. In a hosted Space,
+`localhost` refers to the Space container, not your computer, so this interface
+cannot use a model downloaded on your PC. Prompts are not sent to remote
+endpoints. Run the Streamlit app locally with Ollama for model responses.
 
 ## Build and test
 
 The Space installs dependencies from `requirements.txt` and launches `app.py`.
-After adding the files and configuring the endpoint, wait for the Space to build
-and test a coding request in the app.
+After the build finishes, open the app to use its interface. Requests will show
+the local-only explanation if the Space cannot reach a local Ollama server.
