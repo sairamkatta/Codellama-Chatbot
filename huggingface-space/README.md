@@ -3,14 +3,17 @@ title: SaiCodes Code Assistant
 emoji: 🐍
 colorFrom: blue
 colorTo: purple
-sdk: docker
-app_port: 8501
+sdk: gradio
+sdk_version: 6.33.0
+python_version: '3.12'
+app_file: app.py
+pinned: false
 ---
 
 # SaiCodes Code Assistant
 
-This Docker Space runs the Streamlit app with a locally accessible Ollama-compatible
-API server. The Space cannot access Ollama running on your personal computer.
+This Gradio Space runs the code assistant against an Ollama-compatible API
+server. It cannot access Ollama running on your personal computer.
 
 ## Configure the model endpoint
 
@@ -26,6 +29,6 @@ Use the exact model identifier available on the configured server. The default i
 
 ## Build and test
 
-The Space runs `app.py` with the included `Dockerfile` and `requirements.txt`.
-After adding the files and configuring the endpoint, wait for the Docker build to
-finish and test a coding request in the app.
+The Space installs dependencies from `requirements.txt` and launches `app.py`.
+After adding the files and configuring the endpoint, wait for the Space to build
+and test a coding request in the app.

@@ -1,1 +1,1 @@
-streamlit>=1.62.0
+gradio==6.33.0

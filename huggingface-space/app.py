@@ -3,25 +3,15 @@ import os
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-import streamlit as st
-from streamlit.errors import StreamlitSecretNotFoundError
+import gradio as gr
+import spaces
 
 
-def get_setting(name: str, default: str) -> str:
-    """Read a setting from the environment or Streamlit secrets."""
-    value = os.getenv(name)
-    if value:
-        return value
-
-    try:
-        return str(st.secrets.get(name, default))
-    except StreamlitSecretNotFoundError:
-        return default
-
-
-MODEL_NAME = get_setting("OLLAMA_MODEL", "SaiCodes")
-OLLAMA_BASE_URL = get_setting("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/")
-OLLAMA_API_KEY = get_setting("OLLAMA_API_KEY", "")
+MODEL_NAME = os.getenv("OLLAMA_MODEL", "SaiCodes")
+OLLAMA_BASE_URL = os.getenv(
+    "OLLAMA_BASE_URL", "http://localhost:11434"
+).rstrip("/")
+OLLAMA_API_KEY = os.getenv("OLLAMA_API_KEY", "")
 
 TASK_INSTRUCTIONS = {
     "Generate Code": (
@@ -55,22 +45,19 @@ def build_prompt(task: str, user_input: str) -> str:
     )
 
 
-def generate_response(prompt: str, model: str = MODEL_NAME) -> str:
+def generate_response(prompt: str) -> str:
     """Send a non-streaming generation request to an Ollama server."""
     payload = json.dumps(
-        {"model": model, "prompt": prompt, "stream": False}
+        {"model": MODEL_NAME, "prompt": prompt, "stream": False}
     ).encode("utf-8")
+    headers = {"Content-Type": "application/json"}
+    if OLLAMA_API_KEY:
+        headers["Authorization"] = f"Bearer {OLLAMA_API_KEY}"
+
     request = Request(
         f"{OLLAMA_BASE_URL}/api/generate",
         data=payload,
-        headers={
-            "Content-Type": "application/json",
-            **(
-                {"Authorization": f"Bearer {OLLAMA_API_KEY}"}
-                if OLLAMA_API_KEY
-                else {}
-            ),
-        },
+        headers=headers,
         method="POST",
     )
 
@@ -99,33 +86,37 @@ def generate_response(prompt: str, model: str = MODEL_NAME) -> str:
     return answer.strip()
 
 
-def main() -> None:
-    st.set_page_config(page_title="SaiCodes Code Assistant", page_icon="🐍")
-    st.title("SaiCodes Code Assistant")
-    st.caption("Generate, explain, debug, and optimize Python code with Ollama.")
+@spaces.GPU
+def answer(task: str, user_input: str) -> str:
+    """Validate the request and return a model answer or readable error."""
+    if not user_input or not user_input.strip():
+        return "Enter a coding request or paste some code first."
 
-    task = st.selectbox("Choose a task", list(TASK_INSTRUCTIONS))
-    user_input = st.text_area(
-        "Enter a coding request or paste your code",
-        height=240,
+    try:
+        return generate_response(build_prompt(task, user_input.strip()))
+    except RuntimeError as error:
+        return f"**Request failed:** {error}"
+
+
+with gr.Blocks(title="SaiCodes Code Assistant") as demo:
+    gr.Markdown(
+        "# SaiCodes Code Assistant\n"
+        "Generate, explain, debug, and optimize Python code with Ollama."
+    )
+    task = gr.Dropdown(
+        choices=list(TASK_INSTRUCTIONS),
+        value="Generate Code",
+        label="Choose a task",
+    )
+    user_input = gr.Textbox(
+        label="Enter a coding request or paste your code",
+        lines=12,
         placeholder="For example: Write a function that checks whether a number is prime.",
     )
-
-    if st.button("Ask SaiCodes", type="primary"):
-        if not user_input.strip():
-            st.warning("Enter a request or some code first.")
-            return
-
-        with st.spinner(f"Waiting for {MODEL_NAME}..."):
-            try:
-                answer = generate_response(build_prompt(task, user_input.strip()))
-            except RuntimeError as error:
-                st.error(str(error))
-                return
-
-        st.subheader("Response")
-        st.markdown(answer)
+    submit = gr.Button("Ask SaiCodes", variant="primary")
+    output = gr.Markdown(label="Response")
+    submit.click(answer, inputs=[task, user_input], outputs=output)
 
 
 if __name__ == "__main__":
-    main()
+    demo.launch()
